@@ -398,19 +398,6 @@ body.locked #songCredit{opacity:0}
   border:1.5px solid var(--glass-line);box-shadow:0 8px 20px rgba(194,24,91,.16),inset 0 1.5px 0 #fff}
 .count-num{font-family:"Playfair Display",serif;font-size:clamp(1.7rem,7vw,2.6rem);font-weight:800;color:var(--deep);line-height:1}
 .count-lab{font-size:.68rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-top:7px;font-weight:600}
-.voice-note{margin:26px auto 0;width:min(480px,92vw);display:flex;align-items:center;gap:16px;text-align:left;
-  padding:16px 18px;border-radius:26px;position:relative;
-  background:linear-gradient(150deg,rgba(255,255,255,.78),rgba(255,214,232,.52));
-  border:1.5px solid var(--glass-line);box-shadow:0 18px 40px rgba(194,24,91,.2),inset 0 1.5px 0 #fff}
-.voice-play{flex:0 0 auto;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:22px;color:#fff;
-  background:linear-gradient(140deg,rgba(255,111,174,.75),rgba(194,24,91,.78));
-  border:1.5px solid rgba(255,255,255,.8);box-shadow:0 12px 28px rgba(219,39,119,.38),inset 0 1.5px 0 rgba(255,255,255,.9);
-  animation:heartbeat 1.8s ease-in-out infinite}
-.voice-note b{color:var(--deep);display:block;font-size:.98rem}
-.voice-note span{color:var(--muted);font-size:.86rem;line-height:1.5}
-.voice-wave{display:flex;gap:3px;align-items:center;margin-top:8px}
-.voice-wave i{display:block;width:4px;height:16px;border-radius:4px;background:var(--rose);opacity:.55;transform-origin:50% 100%;animation:waveBar 1.1s ease-in-out infinite}
-@keyframes waveBar{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1.15)}}
 .fun-grid{display:grid;gap:38px;position:relative}
 @media(min-width:820px){.fun-grid{grid-template-columns:1fr 1fr;align-items:start}}
 .fun-card{text-align:center}
@@ -628,14 +615,6 @@ body.locked #songCredit{opacity:0}
         <h3>Dear Khushi,</h3>
         <p><span id="typed"></span><span class="caret" id="caret"></span></p>
         <div class="sign" id="sign" style="opacity:0;transition:opacity 1s">— tera ex, Alok 😏💖</div>
-      </div>
-      <div class="voice-note reveal">
-        <div class="voice-play" aria-hidden="true">🎙️</div>
-        <div>
-          <b>Alok ki voice note</b>
-          <span>Subah aa rahi hai… meri awaaz mein wish, bas thoda intezaar 💕</span>
-          <div class="voice-wave" aria-hidden="true"><i></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.75s"></i><i style="animation-delay:.9s"></i><i style="animation-delay:1.05s"></i></div>
-        </div>
       </div>
     </div>
   </section>
