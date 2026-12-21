@@ -684,13 +684,13 @@ h2{text-align:center;font-size:clamp(2rem,6vw,3.2rem);line-height:1.12;margin:.4
   </section>
 
   <section class="wrap panel" style="text-align:center">
-    <div class="eyebrow reveal">🤝 Dosti meter</div>
-    <h2 class="reveal r-zoom">Kitni dosti?</h2>
-    <p class="sub reveal">Button dabao aur dekho meter kahan tak jaata hai…</p>
+    <div class="eyebrow reveal">😏 Hate meter · sarcasm only</div>
+    <h2 class="reveal r-zoom">Hate Meter 😏</h2>
+    <p class="sub reveal">Button dabao aur dekho ex ka hate kahan tak jaata hai… dil pe mat lena, sarcasm hai 😝</p>
     <div class="meter-num" id="meterNum">0%</div>
     <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
     <div class="btn-row">
-      <button class="btn" id="meterBtn" type="button">Dabao 🤝</button>
+      <button class="btn" id="meterBtn" type="button">Kitna hate? 😏</button>
       <button class="btn secondary" id="rainBtn" type="button">Heart rain 🌧️💖</button>
     </div>
   </section>
@@ -1153,8 +1153,18 @@ gift.addEventListener("click",function(){
   cv2.addEventListener("pointermove",function(e){if(scratching)scratch(e);});
   ["pointerup","pointercancel"].forEach(function(ev){cv2.addEventListener(ev,function(){scratching=false;last=null;});});
 })();
-/* dosti meter */
+/* hate meter (sarcasm) */
 var meterSteps=[25,50,80,100,150,300,500,1000,"∞"],meterIdx=-1;
+var meterToasts=[
+  "25% hate… bas itna hi? 😏",
+  "50% hate — ex wali feeling aa rahi hai 😝",
+  "80% hate… ruk, abhi aur baki hai 👀",
+  "100% hate! Ruko, aur dabao… 😏",
+  "150% hate?? Meter bhi confuse ho gaya 😝",
+  "300% hate — itna hate, phir bhi website banayi? 🫀",
+  "500% hate… sarcasm level: expert 😏",
+  "1000% hate! Bas ek aur dabao… 👀"
+];
 var meterNum=document.getElementById("meterNum"),meterFill=document.getElementById("meterFill");
 document.getElementById("meterBtn").addEventListener("click",function(e){
   meterIdx=Math.min(meterIdx+1,meterSteps.length-1);
@@ -1163,8 +1173,8 @@ document.getElementById("meterBtn").addEventListener("click",function(e){
   meterFill.style.width=(v==="∞"?100:Math.min(v,100))+"%";
   buzz(30);confetti(e.clientX,e.clientY,v==="∞"?80:24);
   for(var i=0;i<(v==="∞"?4:2);i++) setTimeout(function(){spawnHeart(true)},i*300);
-  if(v===100)showToast("100% dosti! Ruko, aur dabao… 🤝");
-  if(v==="∞"){showToast("∞ — meter toot gaya, dosti nahi 🤝💖");bigCelebration();}
+  if(v==="∞"){showToast("∞ — meter toot gaya, hate nahi 😝");bigCelebration();}
+  else showToast(meterToasts[meterIdx]);
 });
 /* heart rain */
 function heartRain(){
