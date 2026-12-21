@@ -361,6 +361,13 @@ h2{text-align:center;font-size:clamp(2rem,6vw,3.2rem);line-height:1.12;margin:.4
   box-shadow:0 16px 36px rgba(219,39,119,.46),inset 0 1.5px 0 rgba(255,255,255,.9)}
 #musicBtn.playing{animation:heartbeat 1.05s ease-in-out infinite}
 #musicBtn::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid rgba(236,72,153,.45)}
+#ytWrap{position:fixed;left:0;bottom:0;width:160px;height:90px;opacity:.01;pointer-events:none;overflow:hidden;z-index:1}
+#ytWrap iframe{width:160px;height:90px;border:0}
+#songCredit{position:fixed;right:88px;bottom:calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:54;
+  pointer-events:none;font-size:.72rem;font-weight:500;color:var(--deep);white-space:nowrap;
+  padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.62);border:1px solid var(--glass-line);
+  box-shadow:0 4px 14px rgba(236,72,153,.16);transition:opacity .6s}
+body.locked #songCredit{opacity:0}
 @keyframes ringPulse{0%{transform:scale(.85);opacity:.95}100%{transform:scale(1.3);opacity:0}}
 #lightbox{position:fixed;inset:0;z-index:80;display:none;place-items:center;padding:22px;cursor:zoom-out;
   background:rgba(255,233,243,.66);
@@ -722,7 +729,9 @@ h2{text-align:center;font-size:clamp(2rem,6vw,3.2rem);line-height:1.12;margin:.4
   <button class="story-zone next" id="storyNext" type="button" aria-label="Next"></button>
   <div class="story-cap" id="storyCap"></div>
 </div>
-<button id="musicBtn" type="button" aria-label="Play birthday tune">🎵</button>
+<div id="ytWrap" aria-hidden="true"><div id="ytPlayer"></div></div>
+<div id="songCredit">♪ Pyar Encore — Nanku</div>
+<button id="musicBtn" type="button" aria-label="Play Pyar Encore by Nanku">🎵</button>
 <div id="lightbox" role="dialog" aria-label="Photo preview">
   <button class="lb-nav prev" id="lbPrev" type="button" aria-label="Previous photo">‹</button>
   <figure><img id="lbImg" alt=""><figcaption id="lbCap"></figcaption></figure>
@@ -873,17 +882,105 @@ function spawnNote(){
   document.body.appendChild(note);setTimeout(function(){note.remove()},2700);
 }
 function stopTune(){
+  try{ if(audioCtx&&audioCtx.state==="running") audioCtx.suspend(); }catch(e){}
   if(tuneTimer)clearTimeout(tuneTimer);
   if(noteTimer)clearInterval(noteTimer);
   playing=false;musicBtn.classList.remove("playing");musicBtn.textContent="🔇";
-  musicBtn.setAttribute("aria-label","Play background music");
+  musicBtn.setAttribute("aria-label","Play Pyar Encore by Nanku");
 }
+/* Pyar Encore — Nanku (official YouTube embed), 0:44–0:55 on loop.
+   The synthesized tune below is only a fallback if YouTube is blocked. */
+var YT_VIDEO_ID="Zh2uo87YWSA",YT_START=44,YT_END=55;
+var ytPlayer=null,ytReady=false,ytFailed=false,ytConfirmed=false,fallbackActive=false;
+var ytCheckTimer=null,musicSession=0,userMuted=false;
+function setMusicUI(){
+  musicBtn.classList.add("playing");musicBtn.textContent="🎶";
+  musicBtn.setAttribute("aria-label","Mute Pyar Encore by Nanku");
+}
+function startNotes(){
+  if(noteTimer)clearInterval(noteTimer);
+  spawnNote();noteTimer=setInterval(spawnNote,1150);
+}
+function startYT(){
+  if(!ytReady||!ytPlayer||ytFailed||fallbackActive) return;
+  try{
+    ytPlayer.unMute();ytPlayer.setVolume(85);
+    ytPlayer.seekTo(YT_START,true);ytPlayer.playVideo();
+  }catch(e){ ytFailed=true;if(musicOn)playTune();return; }
+  if(ytCheckTimer)clearInterval(ytCheckTimer);
+  ytCheckTimer=setInterval(function(){
+    if(!musicOn||fallbackActive||!ytPlayer) return;
+    try{
+      var t=ytPlayer.getCurrentTime();
+      if(typeof t==="number"&&t>=YT_END-0.15) ytPlayer.seekTo(YT_START,true);
+    }catch(e){}
+  },200);
+}
+function startMusic(){
+  musicOn=true;userMuted=false;ytConfirmed=false;fallbackActive=false;
+  var session=++musicSession;
+  setMusicUI();startNotes();
+  if(ytFailed){ playTune();return; }
+  if(ytReady) startYT();
+  /* If YouTube never actually starts (blocked/slow), fall back to the synth tune. */
+  setTimeout(function(){
+    if(session!==musicSession||!musicOn||ytConfirmed||fallbackActive) return;
+    ytFailed=true;
+    try{ if(ytPlayer) ytPlayer.pauseVideo(); }catch(e){}
+    playTune();
+  },7000);
+}
+function stopMusic(){
+  musicOn=false;userMuted=true;musicSession++;fallbackActive=false;
+  if(ytCheckTimer)clearInterval(ytCheckTimer);
+  try{ if(ytPlayer) ytPlayer.pauseVideo(); }catch(e){}
+  stopTune();
+}
+window.onYouTubeIframeAPIReady=function(){
+  try{
+    ytPlayer=new YT.Player("ytPlayer",{
+      width:"160",height:"90",videoId:YT_VIDEO_ID,
+      playerVars:{autoplay:0,controls:0,disablekb:1,fs:0,modestbranding:1,playsinline:1,rel:0,start:YT_START},
+      events:{
+        onReady:function(e){
+          ytReady=true;
+          try{ e.target.setPlaybackQuality("small");e.target.setVolume(85); }catch(err){}
+          if(musicOn&&!fallbackActive&&!ytFailed) startYT();
+        },
+        onStateChange:function(e){
+          if(e.data===YT.PlayerState.PLAYING){
+            if(!musicOn||fallbackActive){ try{ytPlayer.pauseVideo();}catch(err){} }
+            else ytConfirmed=true;
+          }else if(e.data===YT.PlayerState.ENDED&&musicOn&&!fallbackActive){
+            try{ ytPlayer.seekTo(YT_START,true);ytPlayer.playVideo(); }catch(err){}
+          }
+        },
+        onError:function(){
+          ytFailed=true;
+          if(musicOn&&!fallbackActive) playTune();
+        }
+      }
+    });
+  }catch(e){
+    ytFailed=true;
+    if(musicOn&&!fallbackActive) playTune();
+  }
+};
+(function loadYT(){
+  var tag=document.createElement("script");
+  tag.src="https://www.youtube.com/iframe_api";
+  tag.onerror=function(){
+    ytFailed=true;
+    if(musicOn&&!fallbackActive) playTune();
+  };
+  document.head.appendChild(tag);
+})();
 function playTune(){
   try{
     if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==="suspended") audioCtx.resume();
   }catch(e){return;}
-  if(tuneTimer)clearTimeout(tuneTimer);if(noteTimer)clearInterval(noteTimer);musicOn=true;playing=true;musicBtn.classList.add("playing");musicBtn.textContent="🎶";musicBtn.setAttribute("aria-label","Mute background music");
+  if(tuneTimer)clearTimeout(tuneTimer);if(noteTimer)clearInterval(noteTimer);musicOn=true;fallbackActive=true;playing=true;musicBtn.classList.add("playing");musicBtn.textContent="🎶";musicBtn.setAttribute("aria-label","Mute background music");
   spawnNote();noteTimer=setInterval(spawnNote,1150);
   var beat=420,t=audioCtx.currentTime+0.08,total=0;
   TUNE.forEach(function(note){
@@ -897,7 +994,7 @@ function playTune(){
   });
   tuneTimer=setTimeout(function(){playing=false;if(musicOn)playTune();},total+1600);
 }
-musicBtn.addEventListener("click",function(e){e.stopPropagation();if(musicOn){musicOn=false;stopTune();showToast("Music band 🔇");}else{playTune();showToast("Music on 🎶");}});
+musicBtn.addEventListener("click",function(e){e.stopPropagation();if(musicOn){stopMusic();showToast("Music band 🔇");}else{startMusic();showToast("♪ Pyar Encore — Nanku 🎶");}});
 var nameEl=document.getElementById("khushiName");
 nameEl.innerHTML=nameEl.textContent.split("").map(function(ch,idx){
   return '<span class="wave-letter" style="--i:'+idx+'">'+ch+"</span>";
@@ -911,7 +1008,7 @@ document.addEventListener("visibilitychange",function(){
 document.getElementById("openBtn").addEventListener("click",function(){
   document.getElementById("gate").classList.add("open");
   document.body.classList.remove("locked");
-  bigCelebration();playTune();buzz([50,40,80]);
+  bigCelebration();startMusic();buzz([50,40,80]);
   showToast("Balloon dikhe toh pop karna 🎈 3 pop = surprise!");
 });
 document.addEventListener("pointerdown",function(e){
@@ -1070,7 +1167,7 @@ function toggleCake(){
     blown=true;cake.classList.add("blown");
     wishMsg.textContent="Wish poori hogi, pakka! 💖✨";
     wishBtn.textContent="Candles phir jalao 🕯️";
-    bigCelebration();playTune();buzz([60,40,60]);
+    bigCelebration();buzz([60,40,60]);
   }else{
     blown=false;cake.classList.remove("blown");
     wishMsg.textContent="Ek aur wish? Tumhare liye hamesha haan. 🌸";
@@ -1081,7 +1178,7 @@ wishBtn.addEventListener("click",toggleCake);
 cake.addEventListener("click",toggleCake);
 cake.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleCake();}});
 document.getElementById("againBtn").addEventListener("click",function(){
-  bigCelebration();playTune();buzz(50);
+  bigCelebration();buzz(50);
 });
 
 /* countdown to next 9 October */
@@ -1218,7 +1315,7 @@ document.getElementById("replyBtn").addEventListener("click",function(){
     });
     clearTimeout(timer);timer=setTimeout(function(){show(idx+1);},3600);
   }
-  function open(){story.classList.add("show");document.body.classList.add("locked");if(!musicOn)playTune();show(0);}
+  function open(){story.classList.add("show");document.body.classList.add("locked");if(!musicOn&&!userMuted)startMusic();show(0);}
   function close(){story.classList.remove("show");document.body.classList.remove("locked");clearTimeout(timer);}
   document.getElementById("storyBtn").addEventListener("click",open);
   document.getElementById("storyClose").addEventListener("click",function(e){e.stopPropagation();close();});
